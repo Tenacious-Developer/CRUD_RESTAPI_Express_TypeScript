@@ -5,10 +5,10 @@ class Hotel extends Model<InferAttributes<Hotel>, InferCreationAttributes<Hotel>
     declare id: CreationOptional<number>;
     declare name: string;
     declare address: string;
-    declare rating: number;
+    declare rating?: number;
     declare createdAt: CreationOptional<Date>;
     declare updatedAt: CreationOptional<Date>;
-    declare hotel_type: string;
+    declare hotel_type?: string;
 }
 
 Hotel.init({
