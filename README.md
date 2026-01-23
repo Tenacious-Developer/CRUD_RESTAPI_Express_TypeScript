@@ -1,6 +1,6 @@
 # Express TypeScript Starter - CRUD API
 
-A production-ready backend starter template built with **Express.js**, **TypeScript**, **MySQL**, and **Sequelize ORM**. This template provides a solid foundation for building scalable REST APIs with proper logging, error handling, request correlation tracking, and database migrations.
+A production-ready backend starter template built with **Express.js**, **TypeScript**, **MySQL**, and **Sequelize ORM**. This project implements a **Layered Architecture** (Controller -> Service -> Repository) and provides a solid foundation for building scalable REST APIs with proper logging, error handling, request correlation tracking, and database migrations.
 
 ---
 
@@ -31,6 +31,7 @@ A production-ready backend starter template built with **Express.js**, **TypeScr
 ✅ **Express.js** - Fast and minimal web framework  
 ✅ **MySQL Database** - Reliable relational database integration  
 ✅ **Sequelize ORM** - Database abstraction and model management  
+✅ **Layered Architecture** - Separation of concerns (Controller, Service, Repository)  
 ✅ **Request Correlation ID** - Trace requests across your system  
 ✅ **Winston Logging** - Structured logging with daily rotating files  
 ✅ **Error Handling** - Custom error classes and middleware  
@@ -91,12 +92,7 @@ cd MyBackend
 npm install
 ```
 
-This will install all required packages:
-- Express and its types
-- TypeScript and type definitions
-- Sequelize CLI and MySQL driver
-- Winston for logging
-- Other utilities
+This will install all required packages including Express, Sequelize, internal utilities, and TypeScript definitions.
 
 ---
 
@@ -120,20 +116,7 @@ DB_NAME=test_db
 
 ### Step 2: Update Configuration (Optional)
 
-The configuration is managed in `src/config/index.ts`:
-
-```typescript
-export const serverConfig: ServerConfig = {
-    PORT: Number(process.env.PORT) || 3001
-};
-
-export const dbConfig: DBConfig = {
-    DB_HOST: process.env.DB_HOST || 'localhost',
-    DB_USER: process.env.DB_USER || 'root',
-    DB_PASSWORD: process.env.DB_PASSWORD || '',
-    DB_NAME: process.env.DB_NAME || 'test_db',
-};
-```
+The configuration is managed in `src/config/index.ts`.
 
 ---
 
@@ -161,35 +144,8 @@ npx sequelize-cli db:migrate
 
 This command will:
 1. Connect to your MySQL database
-2. Create the `hotels` table with proper schema
+2. Create the `hotels` table (and others) with proper schema
 3. Record migration history in `SequelizeMeta` table
-
-**Migration File Created:** `src/db/migrations/20260118170119-hotel-table.ts`
-
-**Tables Created:**
-- `hotels` - Stores hotel information
-  - `id` (INT, PRIMARY KEY, AUTO_INCREMENT)
-  - `name` (VARCHAR(100), NOT NULL)
-  - `address` (VARCHAR(255), NOT NULL)
-  - `rating` (INT, NOT NULL)
-  - `created_at` (TIMESTAMP)
-  - `updated_at` (TIMESTAMP)
-
-### Step 3: Verify Migration (Optional)
-
-```bash
-mysql -u root -p test_db -e "SHOW TABLES;"
-```
-
-You should see:
-```
-+-------------------+
-| Tables_in_test_db |
-+-------------------+
-| SequelizeMeta     |
-| hotels            |
-+-------------------+
-```
 
 ---
 
@@ -200,8 +156,6 @@ You should see:
 ```bash
 npm run dev
 ```
-
-This uses **Nodemon** to automatically restart the server when files change.
 
 Output:
 ```
@@ -215,8 +169,6 @@ Press Ctrl+C to stop the server.
 npm start
 ```
 
-This runs the application without file watching (best for production).
-
 ---
 
 ## 📁 Project Structure
@@ -224,53 +176,32 @@ This runs the application without file watching (best for production).
 ```
 crudAPI/
 ├── src/
-│   ├── config/
-│   │   ├── config.js                    # Sequelize config wrapper
-│   │   ├── config.ts                    # Database configuration
-│   │   ├── index.ts                     # Server and DB config export
-│   │   └── logger.config.ts             # Winston logger setup
-│   │
-│   ├── controllers/
-│   │   └── ping.controller.ts           # Request handlers
-│   │
-│   ├── routers/
-│   │   ├── v1/
-│   │   │   ├── index.router.ts          # V1 API root router
-│   │   │   └── ping.router.ts           # Ping routes
-│   │   └── v2/
-│   │       └── index.router.ts          # V2 API root router
-│   │
-│   ├── middlewares/
-│   │   ├── error.middleware.ts          # Error handling
-│   │   └── correlation.middleware.ts    # Request correlation tracking
-│   │
+│   ├── config/                  # App, DB, and Logger configurations
+│   ├── controllers/             # Request handlers (Hotel, Ping)
 │   ├── db/
-│   │   ├── migrations/
-│   │   │   └── 20260118170119-hotel-table.ts    # Hotel table migration
-│   │   ├── models/
-│   │   │   └── index.js                 # Database model initialization
-│   │   └── seeders/                     # Test data seeders
-│   │
-│   ├── validators/
-│   │   ├── index.ts                     # Validation middleware
-│   │   └── ping.validator.ts            # Ping endpoint schema
-│   │
-│   ├── utils/
-│   │   ├── errors/
-│   │   │   └── app.error.ts             # Custom error classes
-│   │   └── helpers/
-│   │       └── request.helpers.ts       # Request utilities
-│   │
-│   └── server.ts                        # Express server entry point
+│   │   ├── migrations/          # Database migrations
+│   │   ├── models/              # Sequelize models (Hotel)
+│   │   └── seeders/             # Data seeders
+│   ├── dto/                     # Data Transfer Objects
+│   ├── middlewares/             # Express middlewares (Error, Correlation)
+│   ├── repositories/            # Data access layer
+│   ├── routers/                 # API route definitions
+│   │   ├── v1/
+│   │   │   ├── hotel.router.ts
+│   │   │   ├── ping.router.ts
+│   │   │   └── index.router.ts
+│   │   └── v2/
+│   ├── services/                # Business logic layer
+│   ├── utils/                   # Helpers and custom errors
+│   ├── validators/              # Zod validation schemas
+│   └── server.ts                # App entry point
 │
-├── logs/
-│   └── [Date]-app.log                   # Daily rotating log files
-│
-├── .sequelizerc                         # Sequelize CLI configuration
-├── .env                                 # Environment variables (create this)
-├── package.json                         # Project metadata and scripts
-├── tsconfig.json                        # TypeScript configuration
-└── README.md                            # This file
+├── logs/                        # Application logs
+├── .sequelizerc                 # Sequelize config
+├── .env                         # Environment variables
+├── package.json
+├── tsconfig.json
+└── README.md
 ```
 
 ---
@@ -285,67 +216,50 @@ http://localhost:3001/api/v1
 ### Available Endpoints
 
 #### 1. Ping Endpoint
-Get a simple pong response to verify the server is running.
+Verify the server status.
 
-**Request:**
-```
-GET /api/v1/ping
-```
+- **GET** `/ping`
+- **GET** `/ping/health`
 
-**Response (200 OK):**
-```json
-{
-  "message": "Pong!"
-}
-```
+#### 2. Hotel Endpoints
 
-**Example with cURL:**
-```bash
-curl http://localhost:3001/api/v1/ping
-```
+**Create a New Hotel**
 
-#### 2. Health Check
-Get the health status of the server.
+- **URL**: `/hotels`
+- **Method**: `POST`
+- **Body**:
+  ```json
+  {
+      "name": "Grand Hotel",
+      "address": "123 Main St, City",
+      "rating": 4.5,
+      "hotel_type": "Luxury"
+  }
+  ```
+- **Response**: `201 Created`
 
-**Request:**
-```
-GET /api/v1/ping/health
-```
+**Get Hotel by ID**
 
-**Response (200 OK):**
-```
-OK
-```
-
-**Example with cURL:**
-```bash
-curl http://localhost:3001/api/v1/ping/health
-```
+- **URL**: `/hotels/:hotelId`
+- **Method**: `GET`
+- **Response**: `200 OK`
+  ```json
+  {
+      "id": 1,
+      "name": "Grand Hotel",
+      "address": "123 Main St, City",
+      "rating": 4.5,
+      "hotel_type": "Luxury",
+      "createdAt": "...",
+      "updatedAt": "..."
+  }
+  ```
 
 ---
 
 ## 📝 Logging
 
-The application uses **Winston Logger** for comprehensive logging.
-
-### Log Configuration
-
-**Location:** `src/config/logger.config.ts`
-
-Features:
-- ✅ Console output for real-time monitoring
-- ✅ Daily rotating log files (automatically rotates every 24 hours)
-- ✅ JSON formatted logs for easy parsing
-- ✅ Correlation ID tracking for request tracing
-- ✅ Timestamps in MM-DD-YYYY HH:mm:ss format
-
-### Log File Location
-
-```
-logs/2026-01-18-app.log
-logs/2026-01-17-app.log
-...
-```
+The application uses **Winston Logger** (`src/config/logger.config.ts`) to generate structured logs with daily rotation. Logs are stored in the `logs/` directory.
 
 **Log Format:**
 ```json
@@ -353,252 +267,43 @@ logs/2026-01-17-app.log
   "level": "info",
   "message": "Ping request received",
   "timestamp": "01-18-2026 10:30:45",
-  "correlationId": "550e8400-e29b-41d4-a716-446655440000",
+  "correlationId": "550e8400-...",
   "data": {}
 }
-```
-
-### Logging Examples
-
-```typescript
-import logger from './config/logger.config';
-
-// Info log
-logger.info("Ping request received");
-
-// Error log
-logger.error("Database connection failed", { error: err.message });
-
-// Warning log
-logger.warn("Deprecated API endpoint used");
 ```
 
 ---
 
 ## ❌ Error Handling
 
-The application has a comprehensive error handling system.
-
-### Error Middleware
-
-Two error handlers are implemented:
-
-1. **AppErrorHandler** - Handles custom application errors
-2. **GenericErrorHandler** - Catches all unhandled errors
-
-**Location:** `src/middlewares/error.middleware.ts`
-
-### Custom Error Classes
-
-**Location:** `src/utils/errors/app.error.ts`
-
-Available error types:
-- `InternalServerError` (500)
-- `BadRequestError` (400)
-- `NotFoundError` (404)
-- `UnauthorizedError` (401)
-
-### Error Response Format
-
-```json
-{
-  "success": false,
-  "message": "Error description"
-}
-```
-
-### Using Error Classes
-
-```typescript
-import { InternalServerError } from '../utils/errors/app.error';
-
-throw new InternalServerError("Database query failed");
-```
+Errors are handled by `src/middlewares/error.middleware.ts` using custom error classes from `src/utils/errors/app.error.ts`.
 
 ---
 
 ## 🔄 Database Migrations
 
-Sequelize migrations manage database schema changes in version control.
+Use Sequelize CLI to manage schema changes.
 
-### Creating a New Migration
-
-```bash
-npx sequelize-cli migration:generate --name create-users-table
-```
-
-This creates a new file in `src/db/migrations/`.
-
-### Running Migrations
-
-```bash
-# Run pending migrations
-npx sequelize-cli db:migrate
-
-# Undo last migration
-npx sequelize-cli db:migrate:undo
-
-# Undo all migrations
-npx sequelize-cli db:migrate:undo:all
-```
-
-### Migration File Structure
-
-```typescript
-import { QueryInterface } from "sequelize";
-
-module.exports = {
-  async up(queryInterface: QueryInterface) {
-    // Create table or add columns
-    await queryInterface.sequelize.query(`
-      CREATE TABLE users (
-        id INT PRIMARY KEY AUTO_INCREMENT,
-        name VARCHAR(100) NOT NULL
-      );
-    `);
-  },
-
-  async down(queryInterface: QueryInterface) {
-    // Rollback changes
-    await queryInterface.sequelize.query(`
-      DROP TABLE IF EXISTS users;
-    `);
-  }
-};
-```
-
----
-
-## 📋 Scripts
-
-Available npm scripts:
-
-```bash
-# Start development server with hot reload
-npm run dev
-
-# Start production server
-npm start
-
-# Run database migrations
-npx sequelize-cli db:migrate
-
-# Generate new migration
-npx sequelize-cli migration:generate --name migration-name
-
-# Undo last migration
-npx sequelize-cli db:migrate:undo
-
-# List migrations
-npx sequelize-cli db:migrate:status
-```
+- **Run Migrations**: `npm run migrate` (or `npx sequelize-cli db:migrate`)
+- **Undo Migration**: `npm run rollback` (or `npx sequelize-cli db:migrate:undo`)
 
 ---
 
 ## 🔌 Middleware
 
-### Correlation Middleware
-
-Automatically attaches a unique UUID to every request for end-to-end tracing.
-
-**Location:** `src/middlewares/correlation.middleware.ts`
-
-**Features:**
-- Generates unique correlation ID for each request
-- Stores in request headers as `x-correlation-id`
-- Available in logs for debugging
-- Uses `AsyncLocalStorage` for context management
-
-**Access Correlation ID:**
-```typescript
-import { getCorrelationId } from '../utils/helpers/request.helpers';
-
-const correlationId = getCorrelationId();
-console.log(correlationId); // "550e8400-e29b-41d4-a716-446655440000"
-```
-
-### Input Validation Middleware
-
-Validates request body/query parameters using Zod schemas.
-
-**Location:** `src/validators/index.ts`
-
-**Example Usage:**
-```typescript
-import { validateRequestBody } from '../../validators';
-import { pingSchema } from '../../validators/ping.validator';
-
-router.post('/endpoint', validateRequestBody(pingSchema), controller);
-```
+- **Correlation Middleware**: Attaches a unique `x-correlation-id` to every request and log entry.
+- **Validation Middleware**: Validates request bodies against Zod schemas.
 
 ---
 
 ## 🤝 Contributing
 
-1. Create a feature branch (`git checkout -b feature/amazing-feature`)
-2. Commit your changes (`git commit -m 'Add amazing feature'`)
-3. Push to the branch (`git push origin feature/amazing-feature`)
-4. Open a Pull Request
+1. Fork the repo and create a feature branch.
+2. Commit your changes.
+3. Push to the branch and open a Pull Request.
 
 ---
 
 ## 📜 License
 
-This project is licensed under the ISC License - see the LICENSE file for details.
-
----
-
-## 🆘 Troubleshooting
-
-### Migration Error: "Unknown file extension '.ts'"
-
-**Solution:** Ensure `.sequelizerc` points to `config.js` (not `.ts`):
-```javascript
-config: path.resolve('./src/config/config.js'),
-```
-
-### Database Connection Failed
-
-**Solution:** Verify your `.env` file has correct credentials:
-```env
-DB_HOST=localhost
-DB_USER=root
-DB_PASSWORD=your_password
-DB_NAME=test_db
-```
-
-### Port Already in Use
-
-**Solution:** Change the PORT in `.env`:
-```env
-PORT=3002
-```
-
-### Logs Not Creating
-
-**Solution:** Ensure `logs/` directory exists:
-```bash
-mkdir logs
-```
-
----
-
-## 📞 Support
-
-For issues, questions, or suggestions, please open an issue on the repository or contact the development team.
-
----
-
-## 🎯 Next Steps
-
-1. ✅ Set up environment variables (.env)
-2. ✅ Create MySQL database
-3. ✅ Run migrations: `npx sequelize-cli db:migrate`
-4. ✅ Start development server: `npm run dev`
-5. ✅ Test endpoints with Postman or cURL
-6. 📝 Add your first API endpoint
-7. 🗄️ Create models and migrations
-8. ✔️ Add validation schemas
-9. 📊 Implement business logic in controllers
-
-Happy coding! 🚀
+This project is licensed under the ISC License.
